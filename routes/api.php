@@ -30,6 +30,8 @@ use App\Http\Controllers\SongController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TestimonyController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WorkoutExerciseController;
+use App\Http\Controllers\WorkoutMyController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -220,6 +222,22 @@ Route::group(['middleware' => ['jwt.verify']], function () {
         Route::post('/import', 'import');
         Route::put('/{musicScore}', 'update');
         Route::delete('/{musicScore}', 'destroy');
+    });
+
+    Route::prefix('workout-exercise')->controller(WorkoutExerciseController::class)->group(function () {
+        Route::get('/', 'index')->middleware('permission_org:workout-exercise-index');
+        Route::get('/{id}', 'show')->middleware('permission_org:workout-exercise-index');
+        Route::post('/', 'store')->middleware('permission_org:workout-exercise-manage');
+        Route::put('/{id}', 'update')->middleware('permission_org:workout-exercise-manage');
+        Route::delete('/{id}', 'destroy')->middleware('permission_org:workout-exercise-manage');
+    });
+
+    Route::prefix('workout-my')->controller(WorkoutMyController::class)->group(function () {
+        Route::get('/', 'index')->middleware('permission_org:workout-my-index,workout-index');
+        Route::get('/{id}', 'show')->middleware('permission_org:workout-my-index,workout-index');
+        Route::post('/', 'store')->middleware('permission_org:workout-my-manage,workout-manage');
+        Route::put('/{id}', 'update')->middleware('permission_org:workout-my-manage,workout-manage');
+        Route::delete('/{id}', 'destroy')->middleware('permission_org:workout-my-manage,workout-manage');
     });
 
     Route::prefix('profile')->controller(ProfileController::class)->group(function () {

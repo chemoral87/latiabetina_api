@@ -104,6 +104,13 @@ return [
   'music_score_create' => 'Partitura creada',
   'music_score_update' => 'Partitura guardada',
 
+  'workout_create' => 'Entrenamiento registrado',
+  'workout_update' => 'Entrenamiento guardado',
+  'workout_delete' => 'Entrenamiento eliminado',
+  'workout_exercise_create' => 'Ejercicio creado',
+  'workout_exercise_update' => 'Ejercicio guardado',
+  'workout_exercise_delete' => 'Ejercicio eliminado',
+
   'product_create' => 'Producto :name creado',
   'product_update' => 'Producto :name guardado',
   'product_delete' => 'Producto eliminado',
