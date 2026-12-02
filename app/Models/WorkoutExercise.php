@@ -12,6 +12,7 @@ final class WorkoutExercise extends Model
     protected $fillable = [
         'name',
         'muscles',
+        'grip',
         'photos',
     ];
 

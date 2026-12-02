@@ -10,6 +10,7 @@ use App\Models\WorkoutExercise;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 final class WorkoutExerciseController extends Controller
 {
@@ -52,10 +53,13 @@ final class WorkoutExerciseController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $grip = $request->input('grip');
+
         $data = $request->validate([
-            'name' => 'required|string|max:255|unique:workout_exercises,name',
+            'name' => ['required', 'string', 'max:255', $this->uniqueNameRule($grip)],
             'muscles' => 'nullable|array',
             'muscles.*' => 'string|max:100',
+            'grip' => 'nullable|in:prono,neutral,supino',
             'photos' => 'nullable|array',
             'photos.*' => 'string',
         ]);
@@ -74,10 +78,13 @@ final class WorkoutExerciseController extends Controller
     {
         $exercise = WorkoutExercise::findOrFail($id);
 
+        $grip = $request->has('grip') ? $request->input('grip') : $exercise->grip;
+
         $data = $request->validate([
-            'name' => 'sometimes|string|max:255|unique:workout_exercises,name,' . $id,
+            'name' => ['sometimes', 'string', 'max:255', $this->uniqueNameRule($grip, $id)],
             'muscles' => 'nullable|array',
             'muscles.*' => 'string|max:100',
+            'grip' => 'nullable|in:prono,neutral,supino',
             'photos' => 'nullable|array',
             'photos.*' => 'string',
         ]);
@@ -105,6 +112,21 @@ final class WorkoutExerciseController extends Controller
         }
 
         return response()->json(['success' => __('messa.workout_exercise_delete')]);
+    }
+
+    /**
+     * Name must be unique per grip position, so the same exercise name is
+     * allowed with a different grip (prono / neutral / supino).
+     */
+    private function uniqueNameRule(mixed $grip, ?int $ignoreId = null): \Illuminate\Validation\Rules\Unique
+    {
+        $rule = Rule::unique('workout_exercises', 'name')->where(
+            static fn ($query) => is_string($grip) && $grip !== ''
+                ? $query->where('grip', $grip)
+                : $query->whereNull('grip')
+        );
+
+        return $ignoreId ? $rule->ignore($ignoreId) : $rule;
     }
 
     /**
