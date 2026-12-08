@@ -110,6 +110,8 @@ return [
   'workout_exercise_create' => 'Ejercicio creado',
   'workout_exercise_update' => 'Ejercicio guardado',
   'workout_exercise_delete' => 'Ejercicio eliminado',
+  'workout_exercise_name_grip_unique' => 'Ya existe un ejercicio con ese nombre y ese agarre.',
+  'workout_exercise_name_no_grip_unique' => 'Ya existe un ejercicio con ese nombre y sin agarre.',
 
   'product_create' => 'Producto :name creado',
   'product_update' => 'Producto :name guardado',

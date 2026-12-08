@@ -62,6 +62,8 @@ final class WorkoutExerciseController extends Controller
             'grip' => 'nullable|in:prono,neutral,supino',
             'photos' => 'nullable|array',
             'photos.*' => 'string',
+        ], [
+            'name.unique' => $this->duplicateNameMessage($grip),
         ]);
 
         $data['photos'] = $this->storePhotos($request->input('photos', []));
@@ -78,7 +80,8 @@ final class WorkoutExerciseController extends Controller
     {
         $exercise = WorkoutExercise::findOrFail($id);
 
-        $grip = $request->has('grip') ? $request->input('grip') : $exercise->grip;
+        // exists() (not has()) so an explicit `"grip": null` clears the grip.
+        $grip = $request->exists('grip') ? $request->input('grip') : $exercise->grip;
 
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255', $this->uniqueNameRule($grip, $id)],
@@ -87,6 +90,8 @@ final class WorkoutExerciseController extends Controller
             'grip' => 'nullable|in:prono,neutral,supino',
             'photos' => 'nullable|array',
             'photos.*' => 'string',
+        ], [
+            'name.unique' => $this->duplicateNameMessage($grip),
         ]);
 
         if ($request->has('photos')) {
@@ -127,6 +132,18 @@ final class WorkoutExerciseController extends Controller
         );
 
         return $ignoreId ? $rule->ignore($ignoreId) : $rule;
+    }
+
+    /**
+     * Message for the name+grip duplicate rule. The framework default
+     * ("El valor del campo name ya está en uso") hides that uniqueness is per
+     * grip, so mark and mark-less exercises are told apart.
+     */
+    private function duplicateNameMessage(mixed $grip): string
+    {
+        return is_string($grip) && $grip !== ''
+            ? __('messa.workout_exercise_name_grip_unique')
+            : __('messa.workout_exercise_name_no_grip_unique');
     }
 
     /**
