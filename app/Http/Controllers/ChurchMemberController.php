@@ -115,6 +115,13 @@ class ChurchMemberController extends Controller
             });
         }
 
+        // Pending contact: never contacted, or last contacted before today (date only).
+        if ($request->boolean('pending_contact')) {
+            $query->whereDoesntHave('trackingLogs', function ($q) {
+                $q->whereDate('contact_datetime', '>=', now()->toDateString());
+            });
+        }
+
 
         $query->addSelect([
            'last_contacted' => ChurchMemberTrackingLog::query()
