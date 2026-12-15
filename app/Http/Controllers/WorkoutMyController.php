@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\AppliesSort;
 use App\Http\Resources\DataSetResource;
 use App\Models\Workout;
+use App\Models\WorkoutSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -53,6 +54,7 @@ final class WorkoutMyController extends Controller
             'entries.*.reps' => 'nullable|integer|min:0',
             'entries.*.duration_seconds' => 'nullable|integer|min:1',
             'entries.*.order' => 'nullable|integer',
+            'entries.*.schedule_interval_days' => 'nullable|integer|min:1',
         ]);
 
         $workout = Workout::create([
@@ -62,6 +64,7 @@ final class WorkoutMyController extends Controller
         ]);
 
         $this->saveEntries($workout, $data['entries']);
+        $this->syncSchedules($request, $data['entries']);
 
         return response()->json([
             'success' => __('messa.workout_create'),
@@ -83,6 +86,7 @@ final class WorkoutMyController extends Controller
             'entries.*.reps' => 'nullable|integer|min:0',
             'entries.*.duration_seconds' => 'nullable|integer|min:1',
             'entries.*.order' => 'nullable|integer',
+            'entries.*.schedule_interval_days' => 'nullable|integer|min:1',
         ]);
 
         $workout->update([
@@ -92,6 +96,7 @@ final class WorkoutMyController extends Controller
 
         if (isset($data['entries'])) {
             $this->saveEntries($workout, $data['entries']);
+            $this->syncSchedules($request, $data['entries']);
         }
 
         return response()->json([
@@ -128,6 +133,42 @@ final class WorkoutMyController extends Controller
                 'duration_seconds' => $entry['duration_seconds'] ?? null,
                 'order' => $entry['order'] ?? $index,
             ]);
+        }
+    }
+
+    /**
+     * One schedule row per (user, exercise). Duplicated rows in the same workout
+     * collapse: the last non-empty interval wins. No interval for an exercise
+     * clears its schedule.
+     */
+    private function syncSchedules(Request $request, array $entries): void
+    {
+        $intervals = [];
+        $touched = [];
+        foreach ($entries as $entry) {
+            if (empty($entry['workout_exercise_id'])) {
+                continue;
+            }
+            $exerciseId = (int) $entry['workout_exercise_id'];
+            $touched[$exerciseId] = true;
+            $interval = $entry['schedule_interval_days'] ?? null;
+            if ($interval !== null && $interval !== '') {
+                $intervals[$exerciseId] = (int) $interval;
+            }
+        }
+
+        $userId = $request->user()->id;
+
+        foreach (array_keys($touched) as $exerciseId) {
+            if (isset($intervals[$exerciseId])) {
+                WorkoutSchedule::updateOrCreate(
+                    ['user_id' => $userId, 'workout_exercise_id' => $exerciseId],
+                    ['interval_days' => $intervals[$exerciseId]]
+                );
+                continue;
+            }
+
+            WorkoutSchedule::where('user_id', $userId)->where('workout_exercise_id', $exerciseId)->delete();
         }
     }
 }

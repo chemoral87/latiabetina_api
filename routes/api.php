@@ -32,6 +32,7 @@ use App\Http\Controllers\TestimonyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkoutExerciseController;
 use App\Http\Controllers\WorkoutMyController;
+use App\Http\Controllers\WorkoutScheduleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -235,6 +236,13 @@ Route::group(['middleware' => ['jwt.verify']], function () {
     Route::prefix('workout-my')->controller(WorkoutMyController::class)->group(function () {
         Route::get('/', 'index')->middleware('permission_org:workout-my-index,workout-index');
         Route::get('/{id}', 'show')->middleware('permission_org:workout-my-index,workout-index');
+        Route::post('/', 'store')->middleware('permission_org:workout-my-manage,workout-manage');
+        Route::put('/{id}', 'update')->middleware('permission_org:workout-my-manage,workout-manage');
+        Route::delete('/{id}', 'destroy')->middleware('permission_org:workout-my-manage,workout-manage');
+    });
+
+    Route::prefix('workout-schedule')->controller(WorkoutScheduleController::class)->group(function () {
+        Route::get('/', 'index')->middleware('permission_org:workout-my-index,workout-index');
         Route::post('/', 'store')->middleware('permission_org:workout-my-manage,workout-manage');
         Route::put('/{id}', 'update')->middleware('permission_org:workout-my-manage,workout-manage');
         Route::delete('/{id}', 'destroy')->middleware('permission_org:workout-my-manage,workout-manage');

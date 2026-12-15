@@ -112,6 +112,9 @@ return [
   'workout_exercise_delete' => 'Ejercicio eliminado',
   'workout_exercise_name_grip_unique' => 'Ya existe un ejercicio con ese nombre y ese agarre.',
   'workout_exercise_name_no_grip_unique' => 'Ya existe un ejercicio con ese nombre y sin agarre.',
+  'workout_schedule_create' => 'Programación guardada',
+  'workout_schedule_update' => 'Programación guardada',
+  'workout_schedule_delete' => 'Programación eliminada',
 
   'product_create' => 'Producto :name creado',
   'product_update' => 'Producto :name guardado',
