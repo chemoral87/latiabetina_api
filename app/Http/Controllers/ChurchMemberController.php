@@ -395,14 +395,19 @@ $member = ChurchMember::create($data);
             'consolidator_ids.*' => 'integer|exists:users,id',
         ]);
 
-        // Validate that each user has the 'conso-sheet-index' permission for this member's org.
+        // Validate that each user can see consolidations in this member's org.
+        // Mirrors ConsoSheetController::consolidators() so the picker never
+        // offers a user this check would reject.
         $candidateIds = collect($request->consolidator_ids)->unique()->values();
         $invalidUserIds = $candidateIds->filter(function ($userId) use ($member) {
             $candidate = User::find($userId);
             if (!$candidate) {
                 return true;
             }
-            $orgIds = $candidate->getOrgsByPermission('conso-sheet-index');
+            $orgIds = array_unique(array_merge(
+                $candidate->getOrgsByPermission('conso-sheet-index'),
+                $candidate->getOrgsByPermission('conso-sheet-my-index'),
+            ));
             return !in_array($member->org_id, $orgIds);
         });
         if ($invalidUserIds->isNotEmpty()) {
@@ -495,19 +500,21 @@ $member = ChurchMember::create($data);
         // Filter by member's org based on permission
         if ($this->hasChurchMemberAll()) {
             $orgIds = $this->user->getOrgsByPermission('church-member-all');
-            if (!empty($orgIds)) {
-                $query->whereHas('churchMember', function ($q) use ($orgIds) {
-                    $q->whereIn('org_id', $orgIds);
-                });
-            }
         } else {
-            $orgIds = $this->user->getOrgsByPermission('conso-sheet-index');
-            if (!empty($orgIds)) {
-                $query->whereHas('churchMember', function ($q) use ($orgIds) {
-                    $q->whereIn('org_id', $orgIds);
-                });
-            }
+            $orgIds = array_unique(array_merge(
+                $this->user->getOrgsByPermission('conso-sheet-index'),
+                $this->user->getOrgsByPermission('church-member-consolidator-assign'),
+            ));
         }
+
+        // No org scope means no visible history; never fall through to an
+        // unfiltered query.
+        if (empty($orgIds)) {
+            $orgIds = [-1];
+        }
+        $query->whereHas('churchMember', function ($q) use ($orgIds) {
+            $q->whereIn('org_id', $orgIds);
+        });
 
         if ($request->has('filter') && !empty($request->filter)) {
             $term = '%' . $request->filter . '%';
