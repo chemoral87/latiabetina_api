@@ -420,31 +420,6 @@ $member = ChurchMember::create($data);
 
         $member->consolidators()->sync($newIds);
 
-        // Auto-assign consolidator group mates: if any of the newly assigned
-        // consolidators belong to a group, all other members of that group get
-        // added as consolidators too (without removing existing ones).
-        // The member creator is skipped: they already keep visibility through
-        // created_by and would otherwise be listed twice on the tracking row.
-        $groupMateIds = array_values(array_filter(
-            $this->collectGroupMateIds($newIds, $oldIds),
-            fn ($id) => (int) $id !== (int) $member->created_by,
-        ));
-        if (!empty($groupMateIds)) {
-            $currentIds = $member->consolidators()->pluck('users.id')->toArray();
-            $toAdd = array_values(array_diff($groupMateIds, $currentIds));
-            if (!empty($toAdd)) {
-                $member->consolidators()->attach($toAdd);
-                foreach ($toAdd as $consolidatorId) {
-                    ChurchMemberConsolidatorLog::create([
-                        'church_member_id' => $member->id,
-                        'consolidator_id'  => $consolidatorId,
-                        'action'           => 'assigned',
-                        'changed_by'       => $this->user->id,
-                    ]);
-                }
-            }
-        }
-
         // Log assignments and unassignments
         $addedIds = array_values(array_diff($newIds, $oldIds));
         $removedIds = array_values(array_diff($oldIds, $newIds));
@@ -881,39 +856,4 @@ $member = ChurchMember::create($data);
         });
     }
 
-    /**
-     * Collect group-mate IDs for all newly assigned consolidators (not already present).
-     *
-     * @param  int[]  $newIds
-     * @param  int[]  $oldIds
-     * @return int[]
-     */
-    private function collectGroupMateIds(array $newIds, array $oldIds): array
-    {
-        $addedIds = array_values(array_diff($newIds, $oldIds));
-        if (empty($addedIds)) {
-            return [];
-        }
-
-        $groupIds = \App\Models\ConsolidatorGroup::query()
-            ->whereHas('users', fn ($q) => $q->whereIn('users.id', $addedIds))
-            ->pluck('id')
-            ->all();
-
-        if (empty($groupIds)) {
-            return [];
-        }
-
-        return \App\Models\ConsolidatorGroup::query()
-            ->whereIn('id', $groupIds)
-            ->with('users:id')
-            ->get()
-            ->pluck('users')
-            ->flatten()
-            ->pluck('id')
-            ->unique()
-            ->reject(fn ($id) => in_array($id, $newIds))
-            ->values()
-            ->all();
-    }
 }
